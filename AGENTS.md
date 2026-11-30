@@ -36,6 +36,10 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
 
 ## 约定
 
+- **提交与分支规范**：
+  - Commit message 与 PR 标题遵循 Conventional Commits：`<type>(<scope>): <subject>`，其中 `<scope>` 可选（也可写成 `<type>: <subject>`）；`type` 使用 `feat` / `fix` / `docs` / `refactor` / `perf` / `test` / `build` / `ci` / `chore` / `revert`；描述可用中文。
+  - 分支从 `main` 创建，命名 `<prefix>/<kebab-case>`（全词前缀 + 短横线描述）：`feature/` 新功能、`bugfix/` 修复缺陷、`hotfix/` 线上紧急修复、`chore/` 工程依赖、`docs/` 纯文档、`refactor/` 重构；如 `feature/schema-v1`、`bugfix/login-token`、`chore/ci`。分支前缀与 commit 的 `feat`/`fix` 等 type 不同。保持短生命周期，不建 `develop` 或长期功能分支。
+  - 合入 `main` 统一走 PR + Squash merge，PR 标题即最终提交信息；合并后删除分支。
 - **持久层只用 MyBatis XML**：SQL 写在 `src/main/resources/mapper/**/*.xml`，Mapper 接口只声明方法。不要引入 MyBatis-Plus 或 JPA。
 - **表结构只通过 Flyway 变更**：新脚本放在 `src/main/resources/db/migration/`，命名 `V{序号}__{描述}.sql`；已执行的迁移不得修改，只能追加新版本；迁移脚本与对应代码放在同一次提交。
 - **接口文档随代码同步**：新增或修改接口、DTO、VO 时，补齐 `@Tag` / `@Operation` / `@Schema`，保证 `/v3/api-docs` 可被 Apifox 直接导入。Swagger UI 默认不打包；确需开启时按 README 调整依赖与 `SWAGGER_UI_ENABLED`，不要默认打开。
@@ -56,6 +60,7 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
 - 禁止使用 `System.out` / `printStackTrace`；日志使用 SLF4J，且不得输出密码、Token、验证码等敏感信息。
 - 禁止跨大版本混用 MyBatis Starter、springdoc 与 Spring Boot。
 - 禁止强行提交被 `.gitignore` 忽略的本地文件；确需提交（如离线构建的 Maven Wrapper jar）必须说明用途并单独评估。
+- 禁止将不符合 Conventional Commits 的提交，或不符合 `<prefix>/<kebab-case>` 命名规范（`feature` / `bugfix` / `hotfix` / `chore` / `docs` / `refactor`）的分支合入 `main`。
 - 未经开发者明确确认，禁止执行 `git push`；推送前先列出待推送提交、远程仓库和目标分支。
 - 禁止对 `main` 强推或重写已发布历史。
 - 未执行测试与构建，不得声称改动已完成。
