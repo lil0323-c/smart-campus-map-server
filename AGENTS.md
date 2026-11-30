@@ -9,10 +9,11 @@
 ## 命令与验证
 
 ```bash
-# 首次本地运行：复制配置模板，并填入本机数据库连接
+# 首次本地运行：确认本机 MySQL 已启动，并复制应用配置模板
 cp src/main/resources/application-local.yml.example src/main/resources/application-local.yml
+# 填入本机 MySQL 密码
 
-# 本地启动（需要可用的 MySQL）
+# 本地启动
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 
 # 运行测试
