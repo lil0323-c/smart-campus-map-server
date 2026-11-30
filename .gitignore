@@ -1,0 +1,84 @@
+# ===== Build output =====
+target/
+out/
+*.class
+
+# ===== Logs & JVM crash dumps =====
+logs/
+*.log
+*.log.*
+*.pid
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# ===== Maven =====
+.mvn/timing.properties
+# 旧版 wrapper 可能生成；如需离线构建可强制提交
+.mvn/wrapper/maven-wrapper.jar
+dependency-reduced-pom.xml
+.flattened-pom.xml
+
+# ===== Gradle / NetBeans（当前未使用，预留）=====
+.gradle/
+build/
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+/dist/
+
+# ===== IDE =====
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.fleet/
+.vs/
+# Eclipse / Spring Tool Suite
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+.springBeans
+.sts4-cache/
+
+# ===== OS =====
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# ===== 补丁 / 合并残留 =====
+*.orig
+*.rej
+
+# ===== 编辑器临时文件 =====
+*.swp
+*.swo
+*~
+.history/
+
+# ===== Spring Initializr 生成文件 =====
+HELP.md
+
+# ===== Local secrets =====
+application-local.yml
+application-local.yaml
+application-local.properties
+.env
+.env.*
+# 保留环境变量模板
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# ===== AI Agents =====
+.claude/settings.local.json
