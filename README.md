@@ -15,6 +15,36 @@
 
 依赖版本以 `pom.xml` 为准。
 
+## 目录结构
+
+代码按以下分层组织：
+
+```
+src/main/java/com/foxl0323/smartcampus/
+  common/         统一响应、分页、通用模型
+  config/         Spring / MyBatis / Jackson / CORS 等配置
+  controller/     HTTP 入口：参数接收、校验、调用 Service、封装响应
+  service/        业务接口
+    impl/         业务实现与事务边界
+  mapper/         MyBatis Mapper 接口
+  entity/         数据库表映射
+  dto/<domain>/   请求模型
+  vo/<domain>/    响应模型
+  enums/          枚举与状态码
+  exception/      业务异常与全局异常处理
+  security/       鉴权注解、切面、当前用户、Token
+  converter/      实体 → VO 转换
+  support/        跨实体装配、关联数据批量加载
+  client/         外部服务客户端
+  util/           无状态工具类
+
+src/main/resources/
+  mapper/<domain>/*.xml   MyBatis SQL 映射
+  db/migration/           Flyway 迁移脚本
+  application.yml         通用配置
+  application-local.yml.example  本地配置模板
+```
+
 ## 版本兼容约束
 
 - **MyBatis Spring Boot Starter 与 Spring Boot 大版本对齐**：
