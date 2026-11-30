@@ -67,26 +67,30 @@ src/main/resources/
 
 ## 本地启动
 
-1. 复制配置模板并填写本地数据库密码：
+前置条件：JDK 17、本机 MySQL 8.x。
+
+1. 确认本机 MySQL 已启动。Homebrew 示例：
+
+   ```bash
+   brew services start mysql@8.4
+   ```
+
+   默认连接 `localhost:3306` 的 `campus_memory_map` 库；连接串带 `createDatabaseIfNotExist=true`，首次启动会自动建库。如端口或库名不同，请同步修改 `application-local.yml` 的 `url`。
+
+2. 复制配置模板并填写本机 MySQL 密码：
 
    ```bash
    cp src/main/resources/application-local.yml.example src/main/resources/application-local.yml
    ```
 
-2. 启动：
-
-   ```bash
-   mvn spring-boot:run -Dspring-boot.run.profiles=local
-   ```
-
-   或使用 Maven Wrapper：
+3. 启动：
 
    ```bash
    ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
    ```
 
-3. 默认端口：`http://localhost:8080`。
-4. 健康检查：`http://localhost:8080/actuator/health`。
+4. 默认端口：`http://localhost:8080`。
+5. 健康检查：`http://localhost:8080/actuator/health`。
 
 ## 接口文档（Apifox）
 

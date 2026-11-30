@@ -57,10 +57,10 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- 数据库版本管理：版本由 Spring Boot 管理 -->
+        <!-- 数据库版本管理：Boot 4 起 Flyway 自动配置在 starter 中；版本由 Spring Boot 管理 -->
         <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
