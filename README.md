@@ -101,6 +101,10 @@ src/main/resources/
 - 如需浏览器调试页面：将 `springdoc-openapi-starter-webmvc-api` 换成 `springdoc-openapi-starter-webmvc-ui`，并设置 `SWAGGER_UI_ENABLED=true`。
 - 如果 Apifox 对 OpenAPI 3.1 导入不完整，可设置 `springdoc.api-docs.version=openapi-3-0` 输出 3.0。
 
+## 接口约定
+
+统一响应、分页、错误码、ID 与时间规则见 [docs/api-conventions.md](docs/api-conventions.md)。
+
 ## 构建
 
 ```bash
