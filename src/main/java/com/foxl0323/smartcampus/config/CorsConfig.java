@@ -27,7 +27,9 @@ public class CorsConfig implements WebMvcConfigurer {
             .allowedOrigins(origins)
             .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             .allowedHeaders("*")
-            .allowCredentials(false)
+            // Refresh Token 通过 HttpOnly Cookie 携带，跨域请求需要凭证支持；
+            // 因此 allowedOrigins 必须是显式域名列表，不能使用 *
+            .allowCredentials(true)
             .maxAge(3600);
     }
 }

@@ -45,6 +45,16 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- 认证：BCrypt 与 JWT 编解码，不引入 Spring Security 过滤器链 -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
+
         <!-- 持久层：MyBatis（XML 映射），不使用 MyBatis-Plus -->
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>

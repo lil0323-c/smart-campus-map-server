@@ -88,6 +88,7 @@ updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
 | `bio` | VARCHAR(255) | NULL | 个人简介 |
 | `role` | TINYINT UNSIGNED | NOT NULL DEFAULT 1 | 1/2/3 |
 | `status` | TINYINT UNSIGNED | NOT NULL DEFAULT 1 | 0/1 |
+| `token_version` | INT UNSIGNED | NOT NULL DEFAULT 0 | 令牌版本号（V3 新增），+1 后旧 Access Token 全部失效 |
 | `last_login_at` | DATETIME(3) | NULL | 最近成功登录时间 |
 | `created_at` | DATETIME(3) | NOT NULL DEFAULT CURRENT_TIMESTAMP(3) | 创建时间 |
 | `updated_at` | DATETIME(3) | NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
@@ -109,13 +110,39 @@ V1 不包含：
 - `auth_verification_code`：等找回密码流程实现后新增；
 - `auth_session` / `auth_refresh_token`：等登录会话方案确定后新增。
 
-## 6. 登录方案确定后的 auth 表
+## 6. 认证会话：JWT + Refresh Token
 
-| 方案 | 新增表 | 说明 |
-|---|---|---|
-| 数据库会话 Token | `auth_session` | Token 哈希、过期时间、撤销时间、最近使用时间 |
-| JWT + Refresh Token | `auth_refresh_token` | Refresh Token 哈希、过期时间、撤销时间 |
-| 纯 JWT | 不建表 | 无法主动注销/撤销，不推荐 |
+- Access Token：JWT HS256，默认 15 分钟，携带 `sub`（用户 ID）、`username`、`tv`（令牌版本号）和 `client`（客户端类型 web/android/ios，V4）；
+- `tv` 与 `auth_user.token_version` 比对，不一致则令牌失效（V3）；
+- Refresh Token：32 字节随机串，只把 SHA-256 哈希写入数据库，默认 7 天；通过 HttpOnly Cookie（`Path=/api/auth`、`SameSite=Strict`）下发；
+- 刷新时轮换：旧 Refresh Token 立即撤销，签发新的一对 Token；
+- 重放检测：按撤销原因区分处理——安全吊销或超宽限期（10 秒）的轮换重放视为盗用信号，吊销该用户全部 Refresh Token 并将 `token_version` +1，强制重新登录；宽限期内的轮换重放视为并发冲突、登出后的重放仅提示，均不株连；
+- 退出登录撤销当前 Refresh Token 并清除 Cookie；
+- 修改密码撤销该用户全部 Refresh Token 并将 `token_version` +1，旧 Access Token 立即失效；
+- 用户角色每次请求从数据库读取，角色变更立即生效。
+
+### `auth_refresh_token`（V2）
+
+| 字段 | 类型 | 约束/默认值 | 说明 |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | 主键 |
+| `user_id` | BIGINT UNSIGNED | NOT NULL | FK → `auth_user.id`，ON DELETE CASCADE |
+| `client` | VARCHAR(16) | NOT NULL DEFAULT 'web' | 客户端类型 web/android/ios（V4 新增），登录时声明，轮换换发时沿用 |
+| `token_hash` | CHAR(64) | NOT NULL | Refresh Token 的 SHA-256 哈希 |
+| `expires_at` | DATETIME(3) | NOT NULL | 过期时间 |
+| `revoked_at` | DATETIME(3) | NULL | 撤销时间 |
+| `revoked_reason` | VARCHAR(16) | NULL | 撤销原因（V5 新增）：rotated-轮换, logout-登出, security-安全事件 |
+| `created_at` | DATETIME(3) | NOT NULL DEFAULT CURRENT_TIMESTAMP(3) | 创建时间 |
+| `updated_at` | DATETIME(3) | NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) | 更新时间 |
+
+约束与索引：
+
+```text
+uk_auth_refresh_token_hash (token_hash)
+idx_auth_refresh_token_user (user_id)
+idx_auth_refresh_token_expires (expires_at)
+fk_auth_refresh_token_user
+```
 
 ## 7. 后续业务表演进
 
@@ -147,5 +174,41 @@ chat_message
 - 已执行的迁移不得修改，只能追加新版本；
 - 一个迁移只做一件逻辑变更；
 - 迁移与对应代码放在同一次提交；
-- V1 只建认证基础表，不写种子数据；
+- V1 建 `auth_user`，V2 建 `auth_refresh_token`；
+- 不写种子数据；默认超级管理员由 `local` profile 的 Seeder 创建；
 - 生产环境不允许绕过 Flyway 手工改表。
+
+## 9. 变更管控
+
+### DDL
+
+- 只能通过新增 Flyway 迁移完成；
+- 禁止使用 Navicat、mysql 客户端或任何运维工具手工执行 `ALTER/DROP/CREATE`；
+- 已跟踪的迁移文件不可修改，PR 审查时重点检查版本号与文件差异。
+
+### DML
+
+- 本地开发可以直接修改测试数据；
+- 执行前先说明目标库、SQL、影响行数，并用 `SELECT` 确认范围；
+- 生产数据变更必须通过后台接口，或经过确认、备份后的 SQL 脚本；
+- 禁止在 `flyway_schema_history` 上做任何数据修改。
+
+### 数据库账号
+
+| 账号 | 权限 | 用途 |
+|---|---|---|
+| `campus_migrator` | 业务库 DDL + DML | 发布时执行 Flyway |
+| `campus_app` | 业务表 DML，无 DDL | 应用运行 |
+| `campus_reader` | 业务表 SELECT | Navicat 日常查看、排查问题 |
+
+生产环境不要使用 `root`；`campus_app` 不授予 DDL，也不授予 `flyway_schema_history` 的权限。应用 datasource 使用 `campus_app`，Flyway 通过 `spring.flyway.user/password` 使用 `campus_migrator`。
+
+新增业务表后，需要为 `campus_app` 补充该表的 `SELECT/INSERT/UPDATE/DELETE` 授权；只读排查使用 `campus_reader`。
+
+### AI 执行约束
+
+- AI 只允许访问本地/测试数据库，不持有生产写账号；
+- AI 禁止交互式 mysql，只允许 `mysql -e "SELECT ..."` 形式的只读查询；
+- AI 禁止通过 Bash 执行 DDL/DML、Flyway CLI 迁移和强制推送；
+- 已跟踪的 Flyway 迁移文件禁止被 AI 修改；
+- 上述限制由 `.claude/settings.json` 的权限规则和 `.claude/hooks` 脚本共同执行。

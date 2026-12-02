@@ -82,3 +82,6 @@ application-local.properties
 
 # ===== AI Agents =====
 .claude/settings.local.json
+
+# ===== 本地临时记录（需求清单等，不入库）=====
+tmp/

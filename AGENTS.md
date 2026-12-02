@@ -43,6 +43,8 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
   - 合入 `main` 统一走 PR + Squash merge，PR 标题即最终提交信息；合并后删除分支。
 - **持久层只用 MyBatis XML**：SQL 写在 `src/main/resources/mapper/**/*.xml`，Mapper 接口只声明方法。不要引入 MyBatis-Plus 或 JPA。
 - **表结构只通过 Flyway 变更**：新脚本放在 `src/main/resources/db/migration/`，命名 `V{序号}__{描述}.sql`；已执行的迁移不得修改，只能追加新版本；迁移脚本与对应代码放在同一次提交。
+- **数据库操作分级**：DDL 只能走 Flyway；本地 DML 可直接改测试数据，执行前说明目标库、SQL 和影响范围；生产 DML 必须通过后台接口或经确认的脚本，并先备份；`flyway_schema_history` 只由 Flyway 维护。
+- **数据库账号最小权限**：应用 datasource 使用 `campus_app`，Flyway 使用独立 `campus_migrator`，只读查询使用 `campus_reader`；`campus_app` 不授予 DDL 和 `flyway_schema_history` 权限。AI 与开发只使用本地/测试凭据，不接触生产写账号。
 - **接口文档随代码同步**：新增或修改接口、DTO、VO 时，补齐 `@Tag` / `@Operation` / `@Schema`，保证 `/v3/api-docs` 可被 Apifox 直接导入。Swagger UI 默认不打包；确需开启时按 README 调整依赖与 `SWAGGER_UI_ENABLED`，不要默认打开。
 - **横切能力必须复用**：统一响应、分页、异常处理、鉴权、实体 → VO 转换、关联数据批量装配等能力落地后，业务代码必须复用或扩展现有实现，不得另起一套。
 - **测试随逻辑同步**：新增或修改业务逻辑时补充对应单元测试；测试不得依赖未提交的本地数据或手工状态。
@@ -53,7 +55,11 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
 ## 红线
 
 - 禁止提交 `application-local.yml`、`.env`、证书/私钥（`*.pem`、`*.key`、`*.p12`、`*.jks`、`*.keystore`）、数据库密码或任何 API Token。
-- 禁止修改已执行的 Flyway 迁移脚本，或绕过 Flyway 手工改表。
+- 禁止修改已执行的 Flyway 迁移脚本；DDL 只能通过新增迁移，禁止用 mysql/Navicat 手工执行 ALTER/DROP/CREATE。
+- 禁止修改 `flyway_schema_history` 的结构或数据。
+- AI 只允许连接本地/测试数据库，禁止使用生产数据库凭据。
+- 本地 DML 可执行，但必须先说明目标库、SQL 和影响范围；生产 DML 只能通过接口或经确认的脚本。
+- AI 的数据库命令受 `.claude/settings.json` hooks 限制，禁止尝试绕过。
 - 禁止在 Controller 写业务逻辑，禁止 Controller 直接调用 Mapper。
 - 禁止把 Entity 直接作为接口出入参；必须经过 DTO / VO 与转换层。
 - 禁止引入 MyBatis-Plus、JPA、JSP/Thymeleaf 等服务端渲染或 ORM 方案。

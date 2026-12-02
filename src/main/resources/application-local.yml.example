@@ -10,12 +10,17 @@ spring:
     # 本机 MySQL；首次启动自动建库
     # 如端口或库名不同，请同步修改此 URL
     url: jdbc:mysql://localhost:3306/campus_memory_map?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
-    username: root
-    # 本机 MySQL 密码
-    password: your_mysql_password
+    # 本地数据库账号需先创建，见 docs/database.md 第 9 节；
+    # 注意本机 MySQL 若开启 validate_password 插件，占位密码强度不够会报 ERROR 1819，
+    # 建账号 SQL 见 tmp/setup-local-db.sql（需自行生成），密码需满足：大小写+数字+特殊字符
+    username: campus_app
+    password: change-me-app-password
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Flyway 使用独立迁移账号，应用账号没有 DDL 权限
+    user: campus_migrator
+    password: change-me-migrator-password
     baseline-on-migrate: true
 
 springdoc:
@@ -25,6 +30,19 @@ springdoc:
   # 当前依赖为 -webmvc-api，不包含 Swagger UI；如需 UI 再切换依赖并置为 true
   swagger-ui:
     enabled: false
+
+app:
+  security:
+    jwt:
+      # 仅本地开发使用；生产环境必须通过 JWT_SECRET 覆盖，至少 32 字节
+      secret: change-me-local-jwt-secret-at-least-32-bytes
+    refresh-cookie:
+      # 本地 http 开发必须覆盖为 false（全局默认 true，Secure Cookie 在 http 下会被浏览器拒收）；
+      # 生产环境不要覆盖，保持默认 true
+      secure: false
+    default-admin:
+      # 仅 local profile 的默认超级管理员；首次启动前替换，登录后请修改密码
+      password: change-me-123456
 
 logging:
   level:
