@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.foxl0323.smartcampus.mapper.AuthRefreshTokenMapper">
+
+    <resultMap id="AuthRefreshTokenMap" type="com.foxl0323.smartcampus.entity.AuthRefreshToken">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="client" property="client"/>
+        <result column="token_hash" property="tokenHash"/>
+        <result column="expires_at" property="expiresAt"/>
+        <result column="revoked_at" property="revokedAt"/>
+        <result column="revoked_reason" property="revokedReason"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, user_id, client, token_hash, expires_at, revoked_at, revoked_reason, created_at, updated_at
+    </sql>
+
+    <select id="findByHash" resultMap="AuthRefreshTokenMap">
+        SELECT <include refid="columns"/>
+        FROM auth_refresh_token
+        WHERE token_hash = #{tokenHash}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.foxl0323.smartcampus.entity.AuthRefreshToken"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO auth_refresh_token (user_id, client, token_hash, expires_at, revoked_at)
+        VALUES (#{userId}, #{client}, #{tokenHash}, #{expiresAt}, #{revokedAt})
+    </insert>
+
+    <update id="revokeById">
+        UPDATE auth_refresh_token
+        SET revoked_at = #{revokedAt}, revoked_reason = #{reason}
+        WHERE id = #{id} AND revoked_at IS NULL
+    </update>
+
+    <update id="revokeAllByUserId">
+        UPDATE auth_refresh_token
+        SET revoked_at = #{revokedAt}, revoked_reason = #{reason}
+        WHERE user_id = #{userId} AND revoked_at IS NULL
+    </update>
+</mapper>

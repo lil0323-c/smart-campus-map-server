@@ -1,0 +1,177 @@
+# 使用 Apifox 同步接口文档
+
+项目通过 springdoc 输出 OpenAPI JSON，Apifox 负责展示、调试和协作。本文只描述 Apifox 的接入流程。
+
+## 1. 启动本地服务
+
+确保本地 `application-local.yml` 中开启：
+
+```yaml
+springdoc:
+  api-docs:
+    enabled: true
+```
+
+启动：
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+验证 OpenAPI：
+
+```bash
+curl -s http://localhost:8080/v3/api-docs | head
+```
+
+正常应返回以 `{"openapi": ...}` 开头的 JSON。
+
+## 2. 导入到 Apifox
+
+1. 打开 Apifox 项目；
+2. 进入「导入数据」；
+3. 选择 **OpenAPI / Swagger**；
+4. 导入方式选择 **URL**；
+5. 填写：
+
+```text
+http://localhost:8080/v3/api-docs
+```
+
+6. 导入模式选择 **智能合并**，不要直接覆盖；
+7. 确认导入。
+
+导入后应看到按 `@Tag` 分组的接口，例如：
+
+- 系统：`/api/system/ping`
+- 认证：注册、登录、刷新、退出、当前用户、修改密码
+
+> Springdoc 的 OpenAPI 是实时生成的，修改 Controller/DTO/VO 后重启服务，再重新导入即可。
+
+## 3. 配置环境
+
+在 Apifox 中新建环境，例如 `local`：
+
+| 变量 | 值 |
+|---|---|
+| `baseUrl` | `http://localhost:8080` |
+| `accessToken` | 登录接口返回的 accessToken |
+
+请求地址建议写成：
+
+```text
+{{baseUrl}}/api/auth/login
+```
+
+## 4. 配置登录 Token
+
+1. 调用登录接口：
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+```
+
+```json
+{
+  "username": "admin",
+  "password": "你的本地管理员密码"
+}
+```
+
+2. 从响应中取：
+
+```text
+data.accessToken
+```
+
+3. 在 Apifox 项目或目录的认证配置中选择 **Bearer Token**，值填 `{{accessToken}}`；
+4. 或给需要登录的请求手动添加 Header：
+
+```http
+Authorization: Bearer {{accessToken}}
+```
+
+需要登录的接口：
+
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+- `POST /api/auth/change-password`
+
+公开接口：
+
+- `POST /api/auth/register`（注册不自动登录，需再调登录）
+- `POST /api/auth/login`
+- `POST /api/auth/refresh`（依赖 Cookie，见下）
+- `GET /api/system/ping`
+
+Access Token 默认 15 分钟过期；过期后调 `/api/auth/refresh` 换新，或重新登录。
+
+### Refresh Token 与 Cookie
+
+- 登录成功后，服务端通过 `Set-Cookie` 下发 Refresh Token（HttpOnly、`Path=/api/auth`、`SameSite=Strict`），响应体中**没有** refreshToken 字段；
+- Apifox 客户端会自动保存并携带 Cookie：调 `/api/auth/refresh`、`/api/auth/logout` 时无需任何请求体，直接发送即可；
+- 每次 refresh 会轮换：旧 Token 立即失效，新 Token 重新写入 Cookie；
+- 若 refresh 返回 401「缺少刷新令牌」，说明 Cookie 未保存（例如登录响应被忽略），重新登录即可。
+
+## 5. 定时同步
+
+接口稳定后，可以在 Apifox 里把本次 URL 导入保存为「定时导入」：
+
+- 模式：智能合并；
+- 频率：按项目节奏，例如每天一次；
+- 这样不会覆盖 Apifox 中手写的说明、Mock 和测试用例。
+
+## 6. OpenAPI 版本兼容
+
+springdoc 3.x 默认输出 OpenAPI 3.1。如果 Apifox 导入时字段缺失，可在本地配置中改为 3.0：
+
+```yaml
+springdoc:
+  api-docs:
+    version: openapi-3-0
+```
+
+重启服务后重新导入。
+
+## 7. 常见问题
+
+### 访问 `/v3/api-docs` 返回 404
+
+检查：
+
+- 是否使用 `local` profile 启动；
+- `springdoc.api-docs.enabled` 是否为 `true`；
+- 端口是否被修改；
+- 是否误用了生产配置（生产默认关闭文档）。
+
+### 导入后接口重复
+
+重新导入时选择「智能合并」，不要选择直接覆盖或重复创建。
+
+### 登录接口返回 401
+
+- 确认用户名密码正确；
+- 账号状态是否正常；
+- 管理员账号是否已在 local profile 初始化。
+
+### Apifox 请求报 CORS
+
+Apifox 客户端请求不受浏览器 CORS 限制；如果通过浏览器代理或页面工具请求，需要检查后端 `app.cors.allowed-origins`。
+
+## 8. 生产环境
+
+生产环境保持：
+
+```text
+API_DOCS_ENABLED=false
+```
+
+不要让 `/v3/api-docs` 暴露在公网；如确需内网访问，由 Nginx 限制来源。
+
+## 9. 文件位置
+
+- 生成逻辑：Controller/DTO/VO 上的 `@Tag`、`@Operation`、`@Schema`
+- OpenAPI 元数据：`config/OpenApiConfig.java`
+- 接口响应约定：`docs/api-conventions.md`
+- 本文档只描述 Apifox 操作，不重复接口字段定义。

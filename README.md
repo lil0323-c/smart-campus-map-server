@@ -77,11 +77,13 @@ src/main/resources/
 
    默认连接 `localhost:3306` 的 `campus_memory_map` 库；连接串带 `createDatabaseIfNotExist=true`，首次启动会自动建库。如端口或库名不同，请同步修改 `application-local.yml` 的 `url`。
 
-2. 复制配置模板并填写本机 MySQL 密码：
+2. 复制配置模板并填写本机 MySQL 账号：
 
    ```bash
    cp src/main/resources/application-local.yml.example src/main/resources/application-local.yml
    ```
+
+   应用使用 `campus_app`，Flyway 使用 `campus_migrator`；账号需按 `docs/database.md` 第 9 节预先创建。
 
 3. 启动：
 
@@ -92,6 +94,37 @@ src/main/resources/
 4. 默认端口：`http://localhost:8080`。
 5. 健康检查：`http://localhost:8080/actuator/health`。
 
+### IntelliJ IDEA 启动
+
+IDEA 直接运行启动类时，必须手动激活 `local` profile，否则会使用 `application.yml` 中的默认数据源，出现 `Access denied for user 'root'@'localhost' (using password: NO)`。
+
+打开：
+
+```text
+Run → Edit Configurations → SmartCampusMapServerApplication
+```
+
+任选一种方式：
+
+- **Active profiles** 填 `local`；
+- **VM options** 填 `-Dspring.profiles.active=local`；
+- **Environment variables** 添加 `SPRING_PROFILES_ACTIVE=local`。
+
+启动成功后日志应出现：
+
+```text
+The following 1 profile is active: "local"
+```
+
+不要把 `spring.profiles.active: local` 写进 `application.yml`，避免生产环境误加载本地配置。
+
+## 认证配置
+
+- `JWT_SECRET`：JWT 签名密钥，至少 32 字节；生产环境必须通过环境变量设置；
+- `JWT_ACCESS_TOKEN_TTL` / `JWT_REFRESH_TOKEN_TTL`：访问令牌与刷新令牌有效期；
+- local profile 会根据 `app.security.default-admin` 创建默认超级管理员，生产环境不会执行；首次启动前请替换模板中的占位密码，登录后尽快修改；
+- 当前版本只支持用户名密码登录，暂不支持邮箱/短信找回密码。
+
 ## 接口文档（Apifox）
 
 - 设置 `API_DOCS_ENABLED=true` 后，OpenAPI JSON 地址：`http://localhost:8080/v3/api-docs`。
@@ -100,10 +133,15 @@ src/main/resources/
 - 生产环境设置 `API_DOCS_ENABLED=false`，或通过 Nginx 限制 `/v3/api-docs` 仅内网可访问。
 - 如需浏览器调试页面：将 `springdoc-openapi-starter-webmvc-api` 换成 `springdoc-openapi-starter-webmvc-ui`，并设置 `SWAGGER_UI_ENABLED=true`。
 - 如果 Apifox 对 OpenAPI 3.1 导入不完整，可设置 `springdoc.api-docs.version=openapi-3-0` 输出 3.0。
+- 完整操作步骤见 [docs/apifox.md](docs/apifox.md)。
 
 ## 接口约定
 
 统一响应、分页、错误码、ID 与时间规则见 [docs/api-conventions.md](docs/api-conventions.md)。
+
+## 部署
+
+上线前逐项核对 [docs/deployment-checklist.md](docs/deployment-checklist.md)，全部确认后再发布。
 
 ## 构建
 
