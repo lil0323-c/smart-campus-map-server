@@ -9,7 +9,7 @@ import com.foxl0323.smartcampus.enums.ClientTypeEnum;
 import com.foxl0323.smartcampus.enums.UserRoleEnum;
 import com.foxl0323.smartcampus.enums.UserStatusEnum;
 import com.foxl0323.smartcampus.exception.BusinessException;
-import com.foxl0323.smartcampus.exception.ForbiddenException;
+import com.foxl0323.smartcampus.exception.EnvelopeBusinessException;
 import com.foxl0323.smartcampus.exception.RefreshTokenReplayException;
 import com.foxl0323.smartcampus.exception.UnauthorizedException;
 import com.foxl0323.smartcampus.mapper.AuthUserMapper;
@@ -25,6 +25,7 @@ import java.time.ZoneId;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,16 +65,16 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
-    /** 用户名密码登录：校验通过后签发一对 Token */
+    /** 用户名密码登录：校验通过后签发一对 Token；失败走信封错误（HTTP 200 + code≠200），不返回 401 */
     @Override
     @Transactional
     public AuthTokens login(LoginDTO request) {
         AuthUser user = userMapper.findByUsername(request.username().trim());
         if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new UnauthorizedException("用户名或密码错误");
+            throw new EnvelopeBusinessException("用户名或密码错误");
         }
         if (!Objects.equals(user.getStatus(), UserStatusEnum.ACTIVE.getCode())) {
-            throw new ForbiddenException("账号已被禁用");
+            throw new EnvelopeBusinessException(HttpStatus.FORBIDDEN, "账号已被禁用");
         }
 
         // 客户端类型登录时声明一次，写入 JWT claim 与该条 refresh token 会话
@@ -123,16 +124,16 @@ public class AuthServiceImpl implements AuthService {
         return toVO(currentUserProvider.currentUser());
     }
 
-    /** 修改密码：成功后撤销全部会话，所有端需重新登录 */
+    /** 修改密码：成功后撤销全部会话，所有端需重新登录；校验失败走信封错误 */
     @Override
     @Transactional
     public void changePassword(ChangePasswordDTO request) {
         AuthUser user = currentUserProvider.currentUser();
         if (!passwordEncoder.matches(request.oldPassword(), user.getPasswordHash())) {
-            throw new BusinessException("原密码错误");
+            throw new EnvelopeBusinessException("原密码错误");
         }
         if (request.oldPassword().equals(request.newPassword())) {
-            throw new BusinessException("新密码不能与原密码相同");
+            throw new EnvelopeBusinessException("新密码不能与原密码相同");
         }
 
         userMapper.updatePassword(user.getId(), passwordEncoder.encode(request.newPassword()));

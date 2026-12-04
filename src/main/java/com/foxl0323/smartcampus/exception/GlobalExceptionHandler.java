@@ -28,6 +28,12 @@ public class GlobalExceptionHandler {
         return build(ex.getStatus(), ex.getMessage());
     }
 
+    /** 信封业务异常：HTTP 恒 200，code 承载业务错误码（如登录密码错误） */
+    @ExceptionHandler(EnvelopeBusinessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleEnvelope(EnvelopeBusinessException ex) {
+        return ResponseEntity.ok(ApiResponse.failure(ex.getStatus().value(), ex.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()

@@ -64,6 +64,8 @@
 
 500 只记录服务端日志，不向前端返回异常堆栈。
 
+**信封错误（例外规则）**：登录、修改密码接口「本身的业务失败」（如密码错误、账号被禁用）返回 **HTTP 200 + `code≠200` + `message`**，不使用 HTTP 401/403。原因：HTTP 401 保留给「登录态失效」（缺 token、token 过期/无效、refresh 失败），前端拦截器只对真 401 做续期处理，业务失败由 `code` 判断。此类错误抛出 `EnvelopeBusinessException`。
+
 ## 5. 认证
 
 - 访问受保护接口时携带请求头：
@@ -82,6 +84,7 @@ Authorization: Bearer <accessToken>
 | POST | `/api/auth/change-password` | 登录 | 修改密码并撤销全部 Refresh Token |
 
 - Access Token 默认 15 分钟，Refresh Token 默认 7 天；
+- `exp` 校验的时钟容忍（clock skew）收紧为 5 秒（Spring 默认 60 秒，短 TTL 下会明显「续命」）；
 - Access Token 通过 JSON 响应体返回（`data.accessToken`），客户端自行保存；
 - Refresh Token 只通过 `Set-Cookie` 下发，**不出现在任何响应体中**：
   - `HttpOnly`：JS 无法读取，防 XSS 窃取；
