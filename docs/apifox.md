@@ -65,6 +65,27 @@ http://localhost:8080/v3/api-docs
 
 ## 4. 配置登录 Token
 
+### 推荐做法：目录级后置脚本（重导入不丢失）
+
+接口级的后置脚本会在每次导入（包括智能合并）时被重置。正确姿势是把脚本放在**「认证」目录**上，接口通过继承生效——导入只重建接口节点，不动目录配置：
+
+1. 选中「认证」目录 → 后置操作 → 自定义脚本：
+
+```javascript
+// 登录成功后自动把 accessToken 写入环境变量；
+// 其他接口响应无此字段时自动跳过，不影响目录内其他接口
+const resp = pm.response.json();
+if (resp && resp.data && resp.data.accessToken) {
+    pm.environment.set("accessToken", resp.data.accessToken);
+}
+```
+
+2. Bearer 认证配置在**项目级或目录级**：认证方式选 Bearer Token，值填 `{{accessToken}}`；子接口选「继承父级」。
+
+之后每次调登录接口，`accessToken` 自动写入环境变量，无需手动复制。refresh 依赖 Cookie（见下），Apifox 客户端自动携带，不需要脚本。
+
+### 手动方式（不配置脚本时）
+
 1. 调用登录接口：
 
 ```http
@@ -85,8 +106,7 @@ Content-Type: application/json
 data.accessToken
 ```
 
-3. 在 Apifox 项目或目录的认证配置中选择 **Bearer Token**，值填 `{{accessToken}}`；
-4. 或给需要登录的请求手动添加 Header：
+3. 在环境变量中填入 `accessToken`，或给需要登录的请求手动添加 Header：
 
 ```http
 Authorization: Bearer {{accessToken}}
@@ -97,6 +117,9 @@ Authorization: Bearer {{accessToken}}
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
 - `POST /api/auth/change-password`
+- AI 对话全部接口（`POST /api/ai/chat`、`POST /api/ai/chat/stream`、`GET /api/ai/sessions`、`GET /api/ai/sessions/{id}/messages`）
+
+> SSE 流式接口（`/api/ai/chat/stream`）在 Apifox 中按 `text/event-stream` 响应调试即可看到逐块推送的事件序列（delta → done/error）；网页前端则需用 fetch + ReadableStream 解析（EventSource 不支持自定义请求头）。
 
 公开接口：
 
@@ -148,6 +171,10 @@ springdoc:
 ### 导入后接口重复
 
 重新导入时选择「智能合并」，不要选择直接覆盖或重复创建。
+
+### 重新导入后后置脚本被清空
+
+后置脚本配置在接口节点上时，导入（包括智能合并）会重建接口节点并清掉脚本。解决办法：把脚本放到**目录级后置操作**（如「认证」目录提取 token 脚本），接口选「继承」，目录配置不受导入影响。详见第 4 节。
 
 ### 登录接口返回 401
 

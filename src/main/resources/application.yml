@@ -38,6 +38,27 @@ management:
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  ai:
+    openai:
+      # OpenAI 兼容端点密钥（DeepSeek 等），生产必须注入
+      api-key: ${OPENAI_API_KEY:}
+      # 兼容端点地址，可切换通义/Kimi/智谱等供应商
+      base-url: ${OPENAI_BASE_URL:https://api.deepseek.com/v1}
+      model: ${OPENAI_MODEL:deepseek-chat}
+      max-tokens: ${OPENAI_MAX_TOKENS:1024}
+      # 拼上下文时最多携带的历史消息条数
+      history-limit: ${OPENAI_HISTORY_LIMIT:20}
+      # 系统提示词（助手人设）
+      system-prompt: ${OPENAI_SYSTEM_PROMPT:你是智慧校园地图的 AI 助手，帮助师生解答校园设施、地点与使用相关的问题，回答简洁友好。}
+      # SSE 心跳间隔（秒）：防代理掐断长时间静默的连接
+      sse-heartbeat-seconds: ${AI_SSE_HEARTBEAT_SECONDS:15}
+    rate-limit:
+      # 突发限流：每用户每分钟最大请求次数（单机内存窗口）
+      per-minute: ${AI_RATE_LIMIT_PER_MINUTE:10}
+      # 每日配额：每用户每日最大调用次数
+      daily-requests: ${AI_RATE_LIMIT_DAILY_REQUESTS:200}
+      # 每日配额：每用户每日最大 token 总消耗（输入+输出）
+      daily-tokens: ${AI_RATE_LIMIT_DAILY_TOKENS:100000}
   security:
     jwt:
       secret: ${JWT_SECRET:}
