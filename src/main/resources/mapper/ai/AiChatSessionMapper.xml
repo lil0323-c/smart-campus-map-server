@@ -40,4 +40,17 @@
         SET updated_at = CURRENT_TIMESTAMP(3)
         WHERE id = #{id}
     </update>
+
+    <!-- 显式回写 updated_at 原值，避免 ON UPDATE CURRENT_TIMESTAMP 把重命名当成活跃、打乱会话列表排序 -->
+    <update id="updateTitle">
+        UPDATE ai_chat_session
+        SET title = #{title},
+            updated_at = updated_at
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM ai_chat_session
+        WHERE id = #{id}
+    </delete>
 </mapper>

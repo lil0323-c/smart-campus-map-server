@@ -63,4 +63,18 @@ public class AiChatStore {
 
         sessionMapper.touch(sessionId);
     }
+
+    /**
+     * 记录一次失败调用（0 token），让每日次数配额覆盖失败请求。
+     * 新会话失败时没有会话，sessionId 传 null。
+     */
+    @Transactional
+    public void recordFailure(Long userId, Long sessionId) {
+        AiChatUsage usage = new AiChatUsage();
+        usage.setUserId(userId);
+        usage.setSessionId(sessionId);
+        usage.setPromptTokens(0);
+        usage.setCompletionTokens(0);
+        usageMapper.insert(usage);
+    }
 }

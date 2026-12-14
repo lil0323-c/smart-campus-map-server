@@ -6,7 +6,6 @@ import com.foxl0323.smartcampus.exception.BusinessException;
 import com.foxl0323.smartcampus.mapper.AiChatMessageMapper;
 import com.foxl0323.smartcampus.mapper.AiChatSessionMapper;
 import com.foxl0323.smartcampus.mapper.AiChatUsageMapper;
-import com.foxl0323.smartcampus.vo.ai.AiChatVO;
 import com.foxl0323.smartcampus.vo.ai.AiMessageVO;
 import com.foxl0323.smartcampus.vo.ai.AiSessionVO;
 import com.openai.client.OpenAIClient;
@@ -16,7 +15,6 @@ import com.openai.errors.OpenAIServiceException;
 import com.openai.errors.PermissionDeniedException;
 import com.openai.errors.RateLimitException;
 import com.openai.errors.UnauthorizedException;
-import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionChunk;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.chat.completions.ChatCompletionStreamOptions;
@@ -55,27 +53,6 @@ public class AiChatService {
     private final ThreadPoolTaskExecutor aiStreamExecutor;
     private final ScheduledExecutorService aiSseHeartbeatScheduler;
 
-    /** 多轮问答：限流校验 → 拼历史上下文调用模型 → 持久化问答与用量，返回回复与会话ID */
-    public AiChatVO chat(Long userId, Long sessionId, String message) {
-        if (!StringUtils.hasText(properties.getApiKey())) {
-            throw new BusinessException("AI 服务未配置 API Key");
-        }
-        checkQuota(userId);
-        if (sessionId == null) {
-            // 新会话：先调模型成功后再建会话，避免失败留下空会话
-            ModelReply reply = callModel(null, message);
-            Long newSessionId = aiChatStore.createSessionAndSaveRound(
-                userId, buildTitle(message), message, reply.content(),
-                reply.promptTokens(), reply.completionTokens());
-            return new AiChatVO(newSessionId, reply.content());
-        }
-        requireOwnedSession(userId, sessionId);
-        ModelReply reply = callModel(sessionId, message);
-        aiChatStore.saveRound(userId, sessionId, message, reply.content(),
-            reply.promptTokens(), reply.completionTokens());
-        return new AiChatVO(sessionId, reply.content());
-    }
-
     /**
      * SSE 流式问答：限流与归属校验在 Web 线程同步完成（失败直接抛异常），
      * 流式消费在 ai-stream 线程池执行。事件：delta（增量文本）→ done（sessionId）或 error（错误信息）
@@ -108,7 +85,23 @@ public class AiChatService {
             .toList();
     }
 
-    /** 双层限流校验：突发窗口（内存）+ 每日次数与 token 配额（DB），在调模型前拦截 */
+    /** 重命名会话标题，校验会话归属当前用户 */
+    public void renameSession(Long userId, Long sessionId, String title) {
+        requireOwnedSession(userId, sessionId);
+        sessionMapper.updateTitle(sessionId, title.trim());
+    }
+
+    /** 物理删除会话，校验归属；消息与用量记录由外键 ON DELETE CASCADE 连带删除，不可恢复 */
+    public void deleteSession(Long userId, Long sessionId) {
+        requireOwnedSession(userId, sessionId);
+        sessionMapper.deleteById(sessionId);
+    }
+
+    /**
+     * 双层限流校验：突发窗口（内存）+ 每日次数与 token 配额（DB），在调模型前拦截。
+     * 已知局限：先校验后调用不是原子扣减，同一用户并发请求存在超配窗口（可通过 quota+并发数 超出上限）；
+     * 当前单用户低并发场景可接受，需要严格配额时再改数据库原子计数或分布式锁。
+     */
     private void checkQuota(Long userId) {
         if (!burstRateLimiter.tryAcquire(userId, rateLimitProperties.getPerMinute())) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "请求过于频繁，请稍后再试");
@@ -140,23 +133,7 @@ public class AiChatService {
         return trimmed.length() <= 30 ? trimmed : trimmed.substring(0, 30) + "…";
     }
 
-    /** 模型回复内容 + token 用量（部分端点不返回 usage 时兜底为 0） */
-    private record ModelReply(String content, int promptTokens, int completionTokens) {
-        static ModelReply of(ChatCompletion completion) {
-            String content = completion.choices().stream()
-                .findFirst()
-                .flatMap(choice -> choice.message().content())
-                .filter(StringUtils::hasText)
-                .orElseThrow(() -> new BusinessException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "AI 服务暂无回复，请稍后重试"));
-            CompletionUsage usage = completion.usage().orElse(null);
-            int prompt = usage == null ? 0 : (int) usage.promptTokens();
-            int completionTokens = usage == null ? 0 : (int) usage.completionTokens();
-            return new ModelReply(content, prompt, completionTokens);
-        }
-    }
-
-    /** 构造请求参数：系统提示词 + 最近 N 条历史（正序）+ 本次消息；非流式与流式共用 */
+    /** 构造请求参数：系统提示词 + 最近 N 条历史（正序）+ 本次消息 */
     private ChatCompletionCreateParams.Builder newParamsBuilder(Long sessionId, String message) {
         ChatCompletionCreateParams.Builder builder = ChatCompletionCreateParams.builder()
             .model(properties.getModel())
@@ -181,30 +158,8 @@ public class AiChatService {
         return builder;
     }
 
-    /** 调用模型（非流式）；上游异常映射为友好错误 */
-    private ModelReply callModel(Long sessionId, String message) {
-        ChatCompletion completion;
-        try {
-            completion = openAIClient.chat().completions().create(newParamsBuilder(sessionId, message).build());
-        } catch (OpenAIIoException e) {
-            log.warn("AI 端点网络异常: {}", e.getMessage());
-            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "AI 服务网络异常，请稍后重试");
-        } catch (RateLimitException e) {
-            log.warn("AI 端点限流: {}", e.getMessage());
-            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "AI 服务请求过于频繁，请稍后重试");
-        } catch (UnauthorizedException | PermissionDeniedException e) {
-            // 密钥问题属服务端配置错误，不向客户端暴露细节
-            log.warn("AI 端点鉴权失败: {}", e.getMessage());
-            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "AI 服务鉴权配置异常，请联系管理员");
-        } catch (OpenAIServiceException e) {
-            log.warn("AI 端点调用失败: status={}", e.statusCode());
-            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "AI 服务调用失败，请稍后重试");
-        }
-        return ModelReply.of(completion);
-    }
-
-    /** 流式消费（ai-stream 线程）：逐 chunk 推送 delta，结束后持久化并推送 done/error */
-    private void doStream(Long userId, Long sessionId, String message, SseEmitter emitter) {
+    /** 流式消费（ai-stream 线程）：逐 chunk 推送 delta，结束后持久化并推送 done/error。包私有以便单元测试直接驱动 */
+    void doStream(Long userId, Long sessionId, String message, SseEmitter emitter) {
         // 客户端断开/超时/出错时关闭上游流，避免继续烧 token；
         // 多个回调可能并发触发，用一次性标记保证只关闭、只记录一次
         AtomicReference<StreamResponse<ChatCompletionChunk>> upstreamRef = new AtomicReference<>();
@@ -263,6 +218,7 @@ public class AiChatService {
             }
             String reply = accumulated.toString();
             if (!StringUtils.hasText(reply)) {
+                recordFailureQuietly(userId, sessionId);
                 sendStreamError(emitter, "AI 服务暂无回复，请稍后重试");
                 return;
             }
@@ -276,22 +232,38 @@ public class AiChatService {
             emitter.complete();
         } catch (OpenAIIoException e) {
             log.warn("AI 流式网络异常: {}", e.getMessage());
+            recordFailureQuietly(userId, sessionId);
             sendStreamError(emitter, "AI 服务网络异常，请稍后重试");
         } catch (RateLimitException e) {
             log.warn("AI 流式端点限流: {}", e.getMessage());
+            recordFailureQuietly(userId, sessionId);
             sendStreamError(emitter, "AI 服务请求过于频繁，请稍后重试");
         } catch (UnauthorizedException | PermissionDeniedException e) {
             log.warn("AI 流式鉴权失败: {}", e.getMessage());
+            recordFailureQuietly(userId, sessionId);
             sendStreamError(emitter, "AI 服务鉴权配置异常，请联系管理员");
         } catch (OpenAIServiceException e) {
             log.warn("AI 流式调用失败: status={}", e.statusCode());
+            recordFailureQuietly(userId, sessionId);
             sendStreamError(emitter, "AI 服务调用失败，请稍后重试");
         } catch (Exception e) {
-            // 含上游被主动取消（客户端断开）等场景，只记录不再次发送
+            // 含上游被主动取消（客户端断开）等场景，不算失败调用、不计配额，只记录不再次发送
             log.info("AI 流式处理结束: {}", e.getMessage());
             emitter.complete();
         } finally {
             heartbeat.cancel(false);
+        }
+    }
+
+    /**
+     * 失败调用落一条 0 token 的用量记录，让每日次数配额覆盖失败请求（含新会话失败，sessionId 为空）。
+     * 记录本身失败（如 DB 异常）不影响已发出的错误事件，只记日志。
+     */
+    private void recordFailureQuietly(Long userId, Long sessionId) {
+        try {
+            aiChatStore.recordFailure(userId, sessionId);
+        } catch (Exception e) {
+            log.warn("失败调用用量记录落库失败: {}", e.getMessage());
         }
     }
 

@@ -36,8 +36,8 @@ public class AiProperties {
     @Positive
     private int historyLimit = 20;
 
-    /** 系统提示词，定义助手人设；为空则不注入 */
-    private String systemPrompt = "你是智慧校园地图的 AI 助手，帮助师生解答校园设施、地点与使用相关的问题，回答简洁友好。";
+    /** 系统提示词，定义助手人设；为空则不注入。默认值唯一来源是 application.yml，此处不重复 */
+    private String systemPrompt;
 
     /** SSE 心跳间隔（秒）：长时间无增量时发注释行保活，防代理掐断静默连接 */
     @Positive

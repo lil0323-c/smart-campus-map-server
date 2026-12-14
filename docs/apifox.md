@@ -117,7 +117,7 @@ Authorization: Bearer {{accessToken}}
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
 - `POST /api/auth/change-password`
-- AI 对话全部接口（`POST /api/ai/chat`、`POST /api/ai/chat/stream`、`GET /api/ai/sessions`、`GET /api/ai/sessions/{id}/messages`）
+- AI 对话全部接口（`POST /api/ai/chat/stream`、`GET /api/ai/sessions`、`GET /api/ai/sessions/{id}/messages`、`PATCH /api/ai/sessions/{id}`、`DELETE /api/ai/sessions/{id}`）
 
 > SSE 流式接口（`/api/ai/chat/stream`）在 Apifox 中按 `text/event-stream` 响应调试即可看到逐块推送的事件序列（delta → done/error）；网页前端则需用 fetch + ReadableStream 解析（EventSource 不支持自定义请求头）。
 

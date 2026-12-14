@@ -9,7 +9,7 @@ public interface AiChatUsageMapper {
 
     int insert(AiChatUsage usage);
 
-    /** 用户今日成功调用次数（每日配额校验用） */
+    /** 用户今日调用次数（含 0 token 的失败调用记录，每日次数配额校验用） */
     int countTodayByUserId(@Param("userId") Long userId);
 
     /** 用户今日 token 总消耗（每日配额校验用） */
