@@ -85,3 +85,5 @@ application-local.properties
 
 # ===== 本地临时记录（需求清单等，不入库）=====
 tmp/
+# Agent skills 的本地 issue 工作台（spec/ticket 过程稿；决策结论提升到 docs/adr/ 入库）
+.scratch/
