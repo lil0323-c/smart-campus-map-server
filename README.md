@@ -26,6 +26,7 @@ src/main/java/com/foxl0323/smartcampus/
   controller/     HTTP 入口：参数接收、校验、调用 Service、封装响应
   service/        业务接口
     impl/         业务实现与事务边界
+  ai/             特性包示例：AI 对话的 Service、配置与支撑组件内聚一处（后续特性可效仿）
   mapper/         MyBatis Mapper 接口
   entity/         数据库表映射
   dto/<domain>/   请求模型
@@ -124,6 +125,20 @@ The following 1 profile is active: "local"
 - `JWT_ACCESS_TOKEN_TTL` / `JWT_REFRESH_TOKEN_TTL`：访问令牌与刷新令牌有效期；
 - local profile 会根据 `app.security.default-admin` 创建默认超级管理员，生产环境不会执行；首次启动前请替换模板中的占位密码，登录后尽快修改；
 - 当前版本只支持用户名密码登录，暂不支持邮箱/短信找回密码。
+
+## AI 对话配置
+
+AI 校园向导通过 OpenAI 兼容协议接入大模型（默认端点为 DeepSeek），全部通过环境变量配置；各参数的默认值以 `application.yml` 为唯一来源，此处不重复：
+
+- `OPENAI_API_KEY`：模型 API Key，必须配置，未配置时对话接口报「AI 服务未配置 API Key」；
+- `OPENAI_BASE_URL` / `OPENAI_MODEL`：兼容端点与模型名；切换通义/Kimi/智谱等只需改这两项与 Key；
+- `OPENAI_MAX_TOKENS`：单次回复最大 token 数（成本控制）；
+- `OPENAI_HISTORY_LIMIT`：拼上下文时携带的历史消息条数上限（条数截断）；
+- `OPENAI_SYSTEM_PROMPT`：系统提示词（助手人设）；
+- `AI_SSE_HEARTBEAT_SECONDS`：SSE 心跳间隔秒数（防代理掐断静默连接）；
+- `AI_RATE_LIMIT_PER_MINUTE` / `AI_RATE_LIMIT_DAILY_REQUESTS` / `AI_RATE_LIMIT_DAILY_TOKENS`：突发限流与每日次数、token 配额。
+
+已知局限：突发限流是单机内存实现，重启清零、多实例不共享；每日配额先校验后调用，非原子扣减，同一用户并发请求存在轻微超配窗口——当前单实例低并发场景可接受，需要严格配额时改数据库原子计数或 Redis 方案。
 
 ## 接口文档（Apifox）
 

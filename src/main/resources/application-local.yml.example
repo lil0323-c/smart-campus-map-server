@@ -32,6 +32,13 @@ springdoc:
     enabled: false
 
 app:
+  ai:
+    openai:
+      # 填入 DeepSeek API Key（platform.deepseek.com → API keys 创建）；不入库
+      api-key: "sk-填你自己的key"
+      # 本地默认沿用全局 DeepSeek；切换供应商（通义/Kimi/智谱等）时改这三项即可，无需改代码
+      base-url: "https://api.deepseek.com/v1"
+      model: "deepseek-chat"
   security:
     jwt:
       # 仅本地开发使用；生产环境必须通过 JWT_SECRET 覆盖，至少 32 字节

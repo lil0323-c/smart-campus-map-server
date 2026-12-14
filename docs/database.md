@@ -18,7 +18,7 @@
 | `auth_` | 账号与认证 | `auth_user`、`auth_session`、`auth_verification_code` |
 | `campus_` | 校园主数据 | `campus_location`、`campus_location_image`、`campus_tag`、`campus_announcement` |
 | `memory_` | 记忆与 UGC | `memory`、`memory_image`、`memory_tag`、`memory_draft`、`memory_comment`、`memory_like`、`memory_favorite`、`memory_comment_like` |
-| `chat_` | AI 对话 | `chat_message` |
+| `ai_chat_` | AI 对话 | `ai_chat_session`、`ai_chat_message`、`ai_chat_usage` |
 
 表名规则：
 
@@ -144,9 +144,50 @@ idx_auth_refresh_token_expires (expires_at)
 fk_auth_refresh_token_user
 ```
 
-## 7. 后续业务表演进
+## 7. 业务表
 
-按业务域逐步追加迁移，不在 V1 提前建表：
+AI 对话三表已在 V6–V8 落地；其余业务域按演进逐步追加迁移，不在 V1 提前建表。
+
+### `ai_chat_session`（V6）
+
+| 字段 | 类型 | 约束/默认值 | 说明 |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | 主键 |
+| `user_id` | BIGINT UNSIGNED | NOT NULL，FK → `auth_user.id`，ON DELETE CASCADE | 归属用户 |
+| `title` | VARCHAR(64) | NOT NULL | 会话标题（默认取首条消息开头，可重命名） |
+| `created_at` | DATETIME(3) | NOT NULL DEFAULT CURRENT_TIMESTAMP(3) | 创建时间 |
+| `updated_at` | DATETIME(3) | NOT NULL DEFAULT ... ON UPDATE ... | 最近活跃时间，会话列表按它倒序；重命名显式保持原值不打乱排序 |
+
+索引：`idx_ai_chat_session_user (user_id)`
+
+### `ai_chat_message`（V6）
+
+| 字段 | 类型 | 约束/默认值 | 说明 |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | 主键 |
+| `session_id` | BIGINT UNSIGNED | NOT NULL，FK → `ai_chat_session.id`，ON DELETE CASCADE | 所属会话 |
+| `role` | VARCHAR(16) | NOT NULL | 消息角色：user / assistant |
+| `content` | TEXT | NOT NULL | 消息内容 |
+| `created_at` | DATETIME(3) | NOT NULL DEFAULT CURRENT_TIMESTAMP(3) | 创建时间 |
+
+索引：`idx_ai_chat_message_session (session_id)`
+
+### `ai_chat_usage`（V7，V8 调整）
+
+| 字段 | 类型 | 约束/默认值 | 说明 |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | 主键 |
+| `user_id` | BIGINT UNSIGNED | NOT NULL，FK → `auth_user.id`，ON DELETE CASCADE | 用户ID |
+| `session_id` | BIGINT UNSIGNED | NULL（V8 起），FK → `ai_chat_session.id`，ON DELETE CASCADE | 会话ID；新会话调用失败时为空 |
+| `prompt_tokens` | INT UNSIGNED | NOT NULL DEFAULT 0 | 输入 token 数（含历史上下文） |
+| `completion_tokens` | INT UNSIGNED | NOT NULL DEFAULT 0 | 输出 token 数 |
+| `created_at` | DATETIME(3) | NOT NULL DEFAULT CURRENT_TIMESTAMP(3) | 创建时间 |
+
+索引：`idx_ai_chat_usage_user_created (user_id, created_at)`
+
+配额统计语义：成功与失败调用各落一行（失败为 0 token），`COUNT(*)` 支撑每日次数配额、`SUM(prompt_tokens + completion_tokens)` 支撑每日 token 配额。
+
+### 后续业务表演进
 
 ```text
 campus_location
@@ -164,8 +205,6 @@ memory_comment
 memory_like
 memory_favorite
 memory_comment_like
-
-chat_message
 ```
 
 ## 8. 迁移规则

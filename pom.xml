@@ -91,6 +91,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- OpenAI 官方 Java SDK：通过自定义 base-url 接 DeepSeek 等 OpenAI 兼容端点 -->
+        <dependency>
+            <groupId>com.openai</groupId>
+            <artifactId>openai-java</artifactId>
+            <version>4.117.0</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
