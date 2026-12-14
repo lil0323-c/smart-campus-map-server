@@ -42,7 +42,7 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
 - **提交与分支规范**：
   - Commit message 与 PR 标题遵循 Conventional Commits：`<type>(<scope>): <subject>`，`<scope>` 可选；`type` 用 `feat` / `fix` / `docs` / `refactor` / `perf` / `test` / `build` / `ci` / `chore` / `revert`；描述可用中文。
   - 分支从 `main` 创建，命名 `<prefix>/<kebab-case>`：`feature/` 新功能、`bugfix/` 修复缺陷、`hotfix/` 线上紧急修复、`chore/` 工程依赖、`docs/` 纯文档、`refactor/` 重构。保持短生命周期，不建 `develop` 或长期功能分支。
-  - 合入 `main` 统一走 PR + Squash merge，PR 标题即最终提交信息；合并后删除分支。
+  - 合入 `main` 统一走 PR + Squash merge，PR 标题即最终提交信息。
 - **分层**：业务逻辑只写在 Service，禁止 Controller 写业务逻辑或直接调用 Mapper；Entity 不得作为接口出入参，必须经 DTO/VO 与转换层；校验注解放请求模型上，Controller 用 `@Valid` 触发。
 - **持久层只用 MyBatis XML**：SQL 写在 `src/main/resources/mapper/**/*.xml`，Mapper 接口只声明方法；不引入 MyBatis-Plus、JPA，也不引入 JSP/Thymeleaf 等服务端渲染。
 - **表结构只通过 Flyway 变更**：新脚本放 `src/main/resources/db/migration/`，命名 `V{序号}__{描述}.sql`，只能追加新版本；迁移脚本与对应代码放在同一次提交。
@@ -62,7 +62,7 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
 - **数据库不可逆操作**：禁止修改已执行的 Flyway 迁移脚本；禁止修改 `flyway_schema_history` 的结构或数据；DDL 只能通过新增迁移，禁止用 mysql/Navicat 手工执行 ALTER/DROP/CREATE。
 - **防 SQL 注入**：MyBatis XML 中禁止用 `${}` 拼接用户输入，参数一律 `#{}` 绑定。
 - **生产隔离**：AI 只允许连接本地/测试数据库，禁止使用生产数据库凭据；生产 DML 只能通过后台接口或经确认的脚本执行，并先备份；本地 DML 可执行，但必须先说明目标库、SQL 和影响范围。
-- **Git 外发与历史**：`git push` 与创建 PR 由用户手动执行，未经明确确认禁止代劳；推送前先列出待推送提交、远程仓库和目标分支；禁止对 `main` 强推或重写已发布历史。
+- **Git 外发与历史**：日常开发中不自动触发 `git push` 与创建 PR；开发者明确要求 agent 处理时可以执行，推送前先列出待推送提交、远程仓库和目标分支；禁止对 `main` 强推或重写已发布历史。
 
 ## Agent skills
 
