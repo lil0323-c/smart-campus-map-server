@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "AI 对话请求")
-public record AiChatDTO(
+public record AiChatRequest(
     @Schema(description = "会话ID，不传则创建新会话", example = "1")
     Long sessionId,
 

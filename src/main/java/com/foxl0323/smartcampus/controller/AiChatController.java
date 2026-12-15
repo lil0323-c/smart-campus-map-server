@@ -2,12 +2,12 @@ package com.foxl0323.smartcampus.controller;
 
 import com.foxl0323.smartcampus.ai.AiChatService;
 import com.foxl0323.smartcampus.common.ApiResponse;
-import com.foxl0323.smartcampus.dto.ai.AiChatDTO;
-import com.foxl0323.smartcampus.dto.ai.AiSessionRenameDTO;
+import com.foxl0323.smartcampus.dto.ai.AiChatRequest;
+import com.foxl0323.smartcampus.dto.ai.AiSessionRenameRequest;
 import com.foxl0323.smartcampus.security.CurrentUserProvider;
 import com.foxl0323.smartcampus.security.annotation.RequireAuth;
-import com.foxl0323.smartcampus.vo.ai.AiMessageVO;
-import com.foxl0323.smartcampus.vo.ai.AiSessionVO;
+import com.foxl0323.smartcampus.dto.ai.AiMessageResponse;
+import com.foxl0323.smartcampus.dto.ai.AiSessionResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,7 +39,7 @@ public class AiChatController {
     @PostMapping("/chat/stream")
     @RequireAuth
     @SecurityRequirement(name = "BearerAuth")
-    public SseEmitter chatStream(@RequestBody @Valid AiChatDTO request, HttpServletResponse response) {
+    public SseEmitter chatStream(@RequestBody @Valid AiChatRequest request, HttpServletResponse response) {
         // 防代理缓冲：Nginx 需要 X-Accel-Buffering: no，否则流式被攒成一次性返回
         response.setHeader("Cache-Control", "no-cache");
         response.setHeader("X-Accel-Buffering", "no");
@@ -51,7 +51,7 @@ public class AiChatController {
     @GetMapping("/sessions")
     @RequireAuth
     @SecurityRequirement(name = "BearerAuth")
-    public ApiResponse<List<AiSessionVO>> sessions() {
+    public ApiResponse<List<AiSessionResponse>> sessions() {
         Long userId = currentUserProvider.currentUser().getId();
         return ApiResponse.success(aiChatService.listSessions(userId));
     }
@@ -60,7 +60,7 @@ public class AiChatController {
     @GetMapping("/sessions/{sessionId}/messages")
     @RequireAuth
     @SecurityRequirement(name = "BearerAuth")
-    public ApiResponse<List<AiMessageVO>> messages(@PathVariable Long sessionId) {
+    public ApiResponse<List<AiMessageResponse>> messages(@PathVariable Long sessionId) {
         Long userId = currentUserProvider.currentUser().getId();
         return ApiResponse.success(aiChatService.listMessages(userId, sessionId));
     }
@@ -70,7 +70,7 @@ public class AiChatController {
     @RequireAuth
     @SecurityRequirement(name = "BearerAuth")
     public ApiResponse<Void> renameSession(@PathVariable Long sessionId,
-                                           @RequestBody @Valid AiSessionRenameDTO request) {
+                                           @RequestBody @Valid AiSessionRenameRequest request) {
         Long userId = currentUserProvider.currentUser().getId();
         aiChatService.renameSession(userId, sessionId, request.title());
         return ApiResponse.success("重命名成功");
