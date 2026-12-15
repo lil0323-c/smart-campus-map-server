@@ -21,7 +21,9 @@ FORBIDDEN_SQL = re.compile(
 MIGRATION_DESTROY = re.compile(
     r"(?i)\b(rm|mv|sed\s+-i|perl\s+-i|truncate|git\s+(rm|checkout|restore))\b"
 )
-FORCE_PUSH = re.compile(r"(?i)(--force|-f\b|--force-with-lease)")
+FORCE_PUSH = re.compile(r"(?i)(--force(?!-with-lease)|-f\b)")
+FORCE_WITH_LEASE = re.compile(r"(?i)--force-with-lease")
+MAIN_REF = re.compile(r"(?i)(^|[\s:])main\b")
 
 
 def deny(reason):
@@ -49,8 +51,12 @@ def main():
     if MIGRATION_PATH in command and MIGRATION_DESTROY.search(command):
         deny("Flyway 迁移文件不可删除或原地修改；请新增迁移版本。")
 
-    if re.search(r"(?i)\bgit\s+push\b", command) and FORCE_PUSH.search(command):
-        deny("禁止强制推送；请通过 PR 合并。")
+    if re.search(r"(?i)\bgit\s+push\b", command):
+        if FORCE_PUSH.search(command):
+            deny("禁止裸强推（--force/-f）；feature 分支 rebase 后请用 --force-with-lease。")
+        # --force-with-lease 放行给 settings.json 的 ask 层逐次确认；main 由 GitHub ruleset 服务端兜底
+        if FORCE_WITH_LEASE.search(command) and MAIN_REF.search(command):
+            deny("禁止对 main 强推；main 只能通过 PR 合并更新。")
 
     if re.search(r"(?i)\bmysqladmin\b", command):
         if not re.search(r"(?i)\b(ping|status|version|variables)\b", command):
