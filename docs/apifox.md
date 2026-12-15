@@ -46,7 +46,7 @@ http://localhost:8080/v3/api-docs
 - 系统：`/api/system/ping`
 - 认证：注册、登录、刷新、退出、当前用户、修改密码
 
-> Springdoc 的 OpenAPI 是实时生成的，修改 Controller/DTO/VO 后重启服务，再重新导入即可。
+> Springdoc 的 OpenAPI 是实时生成的，修改 Controller 与请求/响应模型后重启服务，再重新导入即可。
 
 ## 3. 配置环境
 
@@ -198,7 +198,7 @@ API_DOCS_ENABLED=false
 
 ## 9. 文件位置
 
-- 生成逻辑：Controller/DTO/VO 上的 `@Tag`、`@Operation`、`@Schema`
+- 生成逻辑：Controller 与请求/响应模型上的 `@Tag`、`@Operation`、`@Schema`
 - OpenAPI 元数据：`config/OpenApiConfig.java`
 - 接口响应约定：`docs/api-conventions.md`
 - 本文档只描述 Apifox 操作，不重复接口字段定义。
