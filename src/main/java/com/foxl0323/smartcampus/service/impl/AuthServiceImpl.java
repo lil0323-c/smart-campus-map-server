@@ -1,8 +1,8 @@
 package com.foxl0323.smartcampus.service.impl;
 
-import com.foxl0323.smartcampus.dto.auth.ChangePasswordDTO;
-import com.foxl0323.smartcampus.dto.auth.LoginDTO;
-import com.foxl0323.smartcampus.dto.auth.RegisterDTO;
+import com.foxl0323.smartcampus.dto.auth.ChangePasswordRequest;
+import com.foxl0323.smartcampus.dto.auth.LoginRequest;
+import com.foxl0323.smartcampus.dto.auth.RegisterRequest;
 import com.foxl0323.smartcampus.entity.AuthRefreshToken;
 import com.foxl0323.smartcampus.entity.AuthUser;
 import com.foxl0323.smartcampus.enums.ClientTypeEnum;
@@ -18,8 +18,8 @@ import com.foxl0323.smartcampus.security.JwtService;
 import com.foxl0323.smartcampus.security.RefreshTokenService;
 import com.foxl0323.smartcampus.service.AuthService;
 import com.foxl0323.smartcampus.service.AuthTokens;
-import com.foxl0323.smartcampus.vo.auth.AuthUserVO;
-import com.foxl0323.smartcampus.vo.auth.LoginVO;
+import com.foxl0323.smartcampus.dto.auth.AuthUserResponse;
+import com.foxl0323.smartcampus.dto.auth.LoginResponse;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Objects;
@@ -46,7 +46,7 @@ public class AuthServiceImpl implements AuthService {
     /** 注册：只创建账号，不自动登录、不签发 Token */
     @Override
     @Transactional
-    public void register(RegisterDTO request) {
+    public void register(RegisterRequest request) {
         String username = request.username().trim();
         if (userMapper.findByUsername(username) != null) {
             throw new BusinessException("用户名已存在");
@@ -68,7 +68,7 @@ public class AuthServiceImpl implements AuthService {
     /** 用户名密码登录：校验通过后签发一对 Token；失败走信封错误（HTTP 200 + code≠200），不返回 401 */
     @Override
     @Transactional
-    public AuthTokens login(LoginDTO request) {
+    public AuthTokens login(LoginRequest request) {
         AuthUser user = userMapper.findByUsername(request.username().trim());
         if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new EnvelopeBusinessException("用户名或密码错误");
@@ -120,14 +120,14 @@ public class AuthServiceImpl implements AuthService {
 
     /** 当前登录用户信息 */
     @Override
-    public AuthUserVO me() {
+    public AuthUserResponse me() {
         return toVO(currentUserProvider.currentUser());
     }
 
     /** 修改密码：成功后撤销全部会话，所有端需重新登录；校验失败走信封错误 */
     @Override
     @Transactional
-    public void changePassword(ChangePasswordDTO request) {
+    public void changePassword(ChangePasswordRequest request) {
         AuthUser user = currentUserProvider.currentUser();
         if (!passwordEncoder.matches(request.oldPassword(), user.getPasswordHash())) {
             throw new EnvelopeBusinessException("原密码错误");
@@ -146,7 +146,7 @@ public class AuthServiceImpl implements AuthService {
     private AuthTokens buildTokens(AuthUser user, String client) {
         String accessToken = jwtService.issueAccessToken(user, client);
         String refreshToken = refreshTokenService.create(user.getId(), client);
-        LoginVO login = new LoginVO(
+        LoginResponse login = new LoginResponse(
             accessToken,
             "Bearer",
             jwtService.accessTokenExpiresInSeconds(),
@@ -154,8 +154,8 @@ public class AuthServiceImpl implements AuthService {
         return new AuthTokens(login, refreshToken);
     }
 
-    private AuthUserVO toVO(AuthUser user) {
-        return new AuthUserVO(
+    private AuthUserResponse toVO(AuthUser user) {
+        return new AuthUserResponse(
             user.getId(),
             user.getUsername(),
             user.getNickname(),

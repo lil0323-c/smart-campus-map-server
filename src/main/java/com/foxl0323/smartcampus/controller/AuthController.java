@@ -1,16 +1,16 @@
 package com.foxl0323.smartcampus.controller;
 
 import com.foxl0323.smartcampus.common.ApiResponse;
-import com.foxl0323.smartcampus.dto.auth.ChangePasswordDTO;
-import com.foxl0323.smartcampus.dto.auth.LoginDTO;
-import com.foxl0323.smartcampus.dto.auth.RegisterDTO;
+import com.foxl0323.smartcampus.dto.auth.ChangePasswordRequest;
+import com.foxl0323.smartcampus.dto.auth.LoginRequest;
+import com.foxl0323.smartcampus.dto.auth.RegisterRequest;
 import com.foxl0323.smartcampus.exception.UnauthorizedException;
 import com.foxl0323.smartcampus.security.RefreshTokenCookieService;
 import com.foxl0323.smartcampus.security.annotation.RequireAuth;
 import com.foxl0323.smartcampus.service.AuthService;
 import com.foxl0323.smartcampus.service.AuthTokens;
-import com.foxl0323.smartcampus.vo.auth.AuthUserVO;
-import com.foxl0323.smartcampus.vo.auth.LoginVO;
+import com.foxl0323.smartcampus.dto.auth.AuthUserResponse;
+import com.foxl0323.smartcampus.dto.auth.LoginResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,14 +38,14 @@ public class AuthController {
 
     @Operation(summary = "注册", description = "注册不自动登录，成功后再调用登录接口")
     @PostMapping("/register")
-    public ApiResponse<Void> register(@RequestBody @Valid RegisterDTO request) {
+    public ApiResponse<Void> register(@RequestBody @Valid RegisterRequest request) {
         authService.register(request);
         return ApiResponse.success("注册成功，请登录");
     }
 
     @Operation(summary = "登录", description = "Refresh Token 通过 HttpOnly Cookie 下发，不在响应体中返回")
     @PostMapping("/login")
-    public ApiResponse<LoginVO> login(@RequestBody @Valid LoginDTO request, HttpServletResponse response) {
+    public ApiResponse<LoginResponse> login(@RequestBody @Valid LoginRequest request, HttpServletResponse response) {
         AuthTokens tokens = authService.login(request);
         refreshTokenCookieService.write(response, tokens.rawRefreshToken());
         return ApiResponse.success("登录成功", tokens.login());
@@ -53,7 +53,7 @@ public class AuthController {
 
     @Operation(summary = "刷新访问令牌", description = "从 HttpOnly Cookie 读取 Refresh Token，轮换后写回 Cookie")
     @PostMapping("/refresh")
-    public ApiResponse<LoginVO> refresh(
+    public ApiResponse<LoginResponse> refresh(
         @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false) String refreshToken,
         HttpServletResponse response) {
         if (!StringUtils.hasText(refreshToken)) {
@@ -80,7 +80,7 @@ public class AuthController {
     @GetMapping("/me")
     @RequireAuth
     @SecurityRequirement(name = "BearerAuth")
-    public ApiResponse<AuthUserVO> me() {
+    public ApiResponse<AuthUserResponse> me() {
         return ApiResponse.success(authService.me());
     }
 
@@ -88,7 +88,7 @@ public class AuthController {
     @PostMapping("/change-password")
     @RequireAuth
     @SecurityRequirement(name = "BearerAuth")
-    public ApiResponse<Void> changePassword(@RequestBody @Valid ChangePasswordDTO request) {
+    public ApiResponse<Void> changePassword(@RequestBody @Valid ChangePasswordRequest request) {
         authService.changePassword(request);
         return ApiResponse.success("密码修改成功");
     }
