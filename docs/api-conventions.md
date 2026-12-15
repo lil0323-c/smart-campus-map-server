@@ -111,7 +111,7 @@ Authorization: Bearer <accessToken>
 - JSON：`/v3/api-docs`；
 - 本文档不打包 Swagger UI；
 - Apifox 通过上述地址导入；
-- Controller 使用 `@Tag` / `@Operation`，DTO/VO 字段使用 `@Schema`。
+- Controller 使用 `@Tag` / `@Operation`，请求/响应模型字段使用 `@Schema`。
 
 ## 8. 系统检查接口
 

@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * 客户端类型。登录时由客户端声明，写入 JWT claim 与 refresh token 会话，
  * 仅用于统计/日志/通道选择，禁止作为安全决策依据（客户端自述，可伪造）。
- * 新增平台时同步 LoginDTO 的 @Pattern 校验。
+ * 新增平台时同步 LoginRequest 的 @Pattern 校验。
  */
 @Getter
 @RequiredArgsConstructor

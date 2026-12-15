@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "注册参数")
-public record RegisterDTO(
+public record RegisterRequest(
     @NotBlank(message = "用户名不能为空")
     @Size(min = 3, max = 50, message = "用户名长度需在 3-50 之间")
     @Schema(description = "用户名")

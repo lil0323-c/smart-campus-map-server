@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "修改密码参数")
-public record ChangePasswordDTO(
+public record ChangePasswordRequest(
     @NotBlank(message = "原密码不能为空")
     @Schema(description = "原密码")
     String oldPassword,

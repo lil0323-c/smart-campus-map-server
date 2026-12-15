@@ -6,8 +6,8 @@ import com.foxl0323.smartcampus.exception.BusinessException;
 import com.foxl0323.smartcampus.mapper.AiChatMessageMapper;
 import com.foxl0323.smartcampus.mapper.AiChatSessionMapper;
 import com.foxl0323.smartcampus.mapper.AiChatUsageMapper;
-import com.foxl0323.smartcampus.vo.ai.AiMessageVO;
-import com.foxl0323.smartcampus.vo.ai.AiSessionVO;
+import com.foxl0323.smartcampus.dto.ai.AiMessageResponse;
+import com.foxl0323.smartcampus.dto.ai.AiSessionResponse;
 import com.openai.client.OpenAIClient;
 import com.openai.core.http.StreamResponse;
 import com.openai.errors.OpenAIIoException;
@@ -71,17 +71,17 @@ public class AiChatService {
     }
 
     /** 当前用户的会话列表，按最近活跃倒序 */
-    public List<AiSessionVO> listSessions(Long userId) {
+    public List<AiSessionResponse> listSessions(Long userId) {
         return sessionMapper.findByUserId(userId).stream()
-            .map(s -> new AiSessionVO(s.getId(), s.getTitle(), s.getCreatedAt(), s.getUpdatedAt()))
+            .map(s -> new AiSessionResponse(s.getId(), s.getTitle(), s.getCreatedAt(), s.getUpdatedAt()))
             .toList();
     }
 
     /** 会话消息列表，校验会话归属当前用户 */
-    public List<AiMessageVO> listMessages(Long userId, Long sessionId) {
+    public List<AiMessageResponse> listMessages(Long userId, Long sessionId) {
         requireOwnedSession(userId, sessionId);
         return messageMapper.findBySessionId(sessionId).stream()
-            .map(m -> new AiMessageVO(m.getId(), m.getRole(), m.getContent(), m.getCreatedAt()))
+            .map(m -> new AiMessageResponse(m.getId(), m.getRole(), m.getContent(), m.getCreatedAt()))
             .toList();
     }
 

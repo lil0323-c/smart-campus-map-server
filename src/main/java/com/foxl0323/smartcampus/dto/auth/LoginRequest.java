@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 @Schema(description = "登录参数")
-public record LoginDTO(
+public record LoginRequest(
     @NotBlank(message = "用户名不能为空")
     @Schema(description = "用户名")
     String username,

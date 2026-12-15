@@ -1,9 +1,9 @@
-package com.foxl0323.smartcampus.vo.auth;
+package com.foxl0323.smartcampus.dto.auth;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "登录用户信息")
-public record AuthUserVO(
+public record AuthUserResponse(
     @Schema(description = "用户 ID") Long id,
     @Schema(description = "用户名") String username,
     @Schema(description = "昵称") String nickname,
