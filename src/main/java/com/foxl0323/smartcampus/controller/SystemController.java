@@ -1,7 +1,7 @@
 package com.foxl0323.smartcampus.controller;
 
 import com.foxl0323.smartcampus.common.ApiResponse;
-import com.foxl0323.smartcampus.vo.system.PingVO;
+import com.foxl0323.smartcampus.dto.system.PingResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.OffsetDateTime;
@@ -17,8 +17,8 @@ public class SystemController {
 
     @Operation(summary = "服务连通性检查")
     @GetMapping("/ping")
-    public ApiResponse<PingVO> ping() {
-        return ApiResponse.success(new PingVO(
+    public ApiResponse<PingResponse> ping() {
+        return ApiResponse.success(new PingResponse(
             "UP",
             OffsetDateTime.now(ZoneId.of("Asia/Shanghai"))));
     }
