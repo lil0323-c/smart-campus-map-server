@@ -6,7 +6,7 @@
 
 智慧校园记忆地图服务端：前后端分离的 JSON REST API，只负责接口与数据，不渲染页面、不托管前端静态资源。
 
-分层地图（`src/main/java/com/foxl0323/smartcampus/`）：`controller` 只接参转发；`service` 承载业务逻辑；`mapper` 接口 + `resources/mapper/**/*.xml` 承载 SQL；`dto`/`vo` 是接口出入参，`entity` 只映射表结构；`common`/`exception`/`security`/`config` 为横切能力。特性包（如 `ai/`）内聚该特性的 Service 与支撑组件，视为业务层的一部分，新建特性可效仿；Controller 仍只放 `controller/`。
+分层地图（`src/main/java/com/foxl0323/smartcampus/`）：`controller` 只接参转发；`service` 承载业务逻辑；`mapper` 接口 + `resources/mapper/**/*.xml` 承载 SQL；`dto/<domain>/` 是接口出入参，按领域组织，请求侧后缀 `XxxRequest`、响应侧后缀 `XxxResponse`；`entity` 只映射表结构；`common`/`exception`/`security`/`config` 为横切能力。特性包（如 `ai/`）内聚该特性的 Service 与支撑组件，视为业务层的一部分，新建特性可效仿；Controller 仍只放 `controller/`。
 
 ## 命令与验证
 
@@ -43,12 +43,12 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
   - Commit message 与 PR 标题遵循 Conventional Commits：`<type>(<scope>): <subject>`，`<scope>` 可选；`type` 用 `feat` / `fix` / `docs` / `refactor` / `perf` / `test` / `build` / `ci` / `chore` / `revert`；描述可用中文。
   - 分支从 `main` 创建，命名 `<prefix>/<kebab-case>`：`feature/` 新功能、`bugfix/` 修复缺陷、`hotfix/` 线上紧急修复、`chore/` 工程依赖、`docs/` 纯文档、`refactor/` 重构。保持短生命周期，不建 `develop` 或长期功能分支。
   - 合入 `main` 统一走 PR + Squash merge，PR 标题即最终提交信息。
-- **分层**：业务逻辑只写在 Service，禁止 Controller 写业务逻辑或直接调用 Mapper；Entity 不得作为接口出入参，必须经 DTO/VO 与转换层；校验注解放请求模型上，Controller 用 `@Valid` 触发。
+- **分层**：业务逻辑只写在 Service，禁止 Controller 写业务逻辑或直接调用 Mapper；Entity 不得作为接口出入参，必须经请求/响应模型（Request/Response）与转换层；校验注解放请求模型上，Controller 用 `@Valid` 触发。
 - **持久层只用 MyBatis XML**：SQL 写在 `src/main/resources/mapper/**/*.xml`，Mapper 接口只声明方法；不引入 MyBatis-Plus、JPA，也不引入 JSP/Thymeleaf 等服务端渲染。
 - **表结构只通过 Flyway 变更**：新脚本放 `src/main/resources/db/migration/`，命名 `V{序号}__{描述}.sql`，只能追加新版本；迁移脚本与对应代码放在同一次提交。
 - **数据库账号最小权限**：应用 datasource 用 `campus_app`，Flyway 用 `campus_migrator`，只读查询用 `campus_reader`；`campus_app` 不授予 DDL 和 `flyway_schema_history` 权限。
-- **接口文档随代码同步**：新增或修改接口、DTO、VO 时补齐 `@Tag` / `@Operation` / `@Schema`，保证 `/v3/api-docs` 可被 Apifox 直接导入。Swagger UI 默认不打包；确需开启按 README 调整依赖与 `SWAGGER_UI_ENABLED`。
-- **横切能力必须复用**：统一响应、分页、异常处理、鉴权、实体 → VO 转换、关联数据批量装配等能力落地后，业务代码必须复用或扩展现有实现，不得另起一套。
+- **接口文档随代码同步**：新增或修改接口、请求/响应模型时补齐 `@Tag` / `@Operation` / `@Schema`，保证 `/v3/api-docs` 可被 Apifox 直接导入。Swagger UI 默认不打包；确需开启按 README 调整依赖与 `SWAGGER_UI_ENABLED`。
+- **横切能力必须复用**：统一响应、分页、异常处理、鉴权、实体 → 响应模型转换、关联数据批量装配等能力落地后，业务代码必须复用或扩展现有实现，不得另起一套。
 - **测试随逻辑同步**：新增或修改业务逻辑必须补充对应单元测试；测试不得依赖未提交的本地数据或手工状态。
 - **配置分级**：通用配置写 `application.yml`；本机差异写 `application-local.yml`（已 gitignore）；生产差异走环境变量。新增配置项时同步更新 `application-local.yml.example` 与 README 相关说明。
 - **依赖版本以 `pom.xml` 为唯一来源**：不在子模块或文档里重复版本号；升级 MyBatis Starter、springdoc 等与 Spring Boot 强绑定的依赖时，先核对官方兼容矩阵，禁止跨大版本混用。

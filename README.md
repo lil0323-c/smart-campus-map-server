@@ -29,12 +29,11 @@ src/main/java/com/foxl0323/smartcampus/
   ai/             特性包示例：AI 对话的 Service、配置与支撑组件内聚一处（后续特性可效仿）
   mapper/         MyBatis Mapper 接口
   entity/         数据库表映射
-  dto/<domain>/   请求模型
-  vo/<domain>/    响应模型
+  dto/<domain>/   接口出入参模型：请求侧后缀 Request、响应侧后缀 Response
   enums/          枚举与状态码
   exception/      业务异常与全局异常处理
   security/       鉴权注解、切面、当前用户、Token
-  converter/      实体 → VO 转换
+  converter/      实体 → 响应模型转换
   support/        跨实体装配、关联数据批量加载
   client/         外部服务客户端
   util/           无状态工具类
@@ -144,7 +143,7 @@ AI 校园向导通过 OpenAI 兼容协议接入大模型（默认端点为 DeepS
 
 - 设置 `API_DOCS_ENABLED=true` 后，OpenAPI JSON 地址：`http://localhost:8080/v3/api-docs`。
 - Apifox：「导入数据」→ OpenAPI → URL，填入上述地址；建议使用定时导入 + 智能合并。
-- 注解约定：Controller 类加 `@Tag`，方法加 `@Operation`，DTO/VO 字段加 `@Schema`。
+- 注解约定：Controller 类加 `@Tag`，方法加 `@Operation`，请求/响应模型字段加 `@Schema`。
 - 生产环境设置 `API_DOCS_ENABLED=false`，或通过 Nginx 限制 `/v3/api-docs` 仅内网可访问。
 - 如需浏览器调试页面：将 `springdoc-openapi-starter-webmvc-api` 换成 `springdoc-openapi-starter-webmvc-ui`，并设置 `SWAGGER_UI_ENABLED=true`。
 - 如果 Apifox 对 OpenAPI 3.1 导入不完整，可设置 `springdoc.api-docs.version=openapi-3-0` 输出 3.0。
