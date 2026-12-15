@@ -43,6 +43,7 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
   - Commit message 与 PR 标题遵循 Conventional Commits：`<type>(<scope>): <subject>`，`<scope>` 可选；`type` 用 `feat` / `fix` / `docs` / `refactor` / `perf` / `test` / `build` / `ci` / `chore` / `revert`；描述可用中文。
   - 分支从 `main` 创建，命名 `<prefix>/<kebab-case>`：`feature/` 新功能、`bugfix/` 修复缺陷、`hotfix/` 线上紧急修复、`chore/` 工程依赖、`docs/` 纯文档、`refactor/` 重构。保持短生命周期，不建 `develop` 或长期功能分支。
   - 合入 `main` 统一走 PR + Squash merge，PR 标题即最终提交信息。
+  - rebase、merge 或从 `main` 建新分支前，先 `git fetch` 并将本地 `main` 快进到 `origin/main`，禁止基于过期基线操作。
 - **分层**：业务逻辑只写在 Service，禁止 Controller 写业务逻辑或直接调用 Mapper；Entity 不得作为接口出入参，必须经请求/响应模型（Request/Response）与转换层；校验注解放请求模型上，Controller 用 `@Valid` 触发。
 - **持久层只用 MyBatis XML**：SQL 写在 `src/main/resources/mapper/**/*.xml`，Mapper 接口只声明方法；不引入 MyBatis-Plus、JPA，也不引入 JSP/Thymeleaf 等服务端渲染。
 - **表结构只通过 Flyway 变更**：新脚本放 `src/main/resources/db/migration/`，命名 `V{序号}__{描述}.sql`，只能追加新版本；迁移脚本与对应代码放在同一次提交。
