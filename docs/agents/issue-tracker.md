@@ -33,3 +33,4 @@ Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.
 
 - `.scratch/` 已被 `.gitignore` 忽略：spec/ticket 是过程稿，不入库。
 - 功能收尾时检查：spec 中值得永久留存的**设计决策**，提升为 `docs/adr/NNNN-<slug>.md`（编号递增、只增不改）后再清理 scratch 目录。
+- 重命名/术语替换类工单的验收标准必须用**检索式判据**（如「`grep -rn '旧术语' src/ docs/` 零残留，含注释与文档」），不允许只列文件清单——遗漏往往发生在清单之外。
