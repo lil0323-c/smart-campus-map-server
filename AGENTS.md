@@ -8,7 +8,7 @@
 
 分层地图（`src/main/java/com/foxl0323/smartcampus/`）：`controller` 只接参转发；`service` 承载业务逻辑；`mapper` 接口 + `resources/mapper/**/*.xml` 承载 SQL；`dto/<domain>/` 是接口出入参，按领域组织，请求侧后缀 `XxxRequest`、响应侧后缀 `XxxResponse`；`entity` 只映射表结构；`common`/`exception`/`security`/`config` 为横切能力。特性包（如 `ai/`）内聚该特性的 Service 与支撑组件，视为业务层的一部分，新建特性可效仿；Controller 仍只放 `controller/`。
 
-## 命令与验证
+## 构建与测试命令
 
 ```bash
 # 首次本地运行：确认本机 MySQL 已启动，并复制应用配置模板
@@ -54,7 +54,7 @@ curl -fsS http://localhost:8080/v3/api-docs > /dev/null
 - **依赖版本以 `pom.xml` 为唯一来源**：不在子模块或文档里重复版本号；升级 MyBatis Starter、springdoc 等与 Spring Boot 强绑定的依赖时，先核对官方兼容矩阵，禁止跨大版本混用。
 - **日志用 SLF4J**：禁止 `System.out` / `printStackTrace`。
 
-## 红线
+## 安全注意事项
 
 以下均为违反即造成事故或不可逆后果的禁令。
 
