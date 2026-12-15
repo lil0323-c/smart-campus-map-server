@@ -121,7 +121,7 @@ public class AuthServiceImpl implements AuthService {
     /** 当前登录用户信息 */
     @Override
     public AuthUserResponse me() {
-        return toVO(currentUserProvider.currentUser());
+        return toAuthUserResponse(currentUserProvider.currentUser());
     }
 
     /** 修改密码：成功后撤销全部会话，所有端需重新登录；校验失败走信封错误 */
@@ -150,11 +150,11 @@ public class AuthServiceImpl implements AuthService {
             accessToken,
             "Bearer",
             jwtService.accessTokenExpiresInSeconds(),
-            toVO(user));
+            toAuthUserResponse(user));
         return new AuthTokens(login, refreshToken);
     }
 
-    private AuthUserResponse toVO(AuthUser user) {
+    private AuthUserResponse toAuthUserResponse(AuthUser user) {
         return new AuthUserResponse(
             user.getId(),
             user.getUsername(),
